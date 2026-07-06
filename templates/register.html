@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Đăng ký khuôn mặt</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background: #f0f2f5; }
+        .navbar { background: linear-gradient(135deg, #667eea, #764ba2); }
+        #videoBox { border-radius: 16px; overflow: hidden; background: #000; }
+        #video { width: 100%; max-height: 360px; object-fit: cover; display: block; }
+        .count-badge { font-size: 20px; font-weight: bold; }
+        #status-box { border-radius: 12px; min-height: 52px; display: flex; align-items: center; justify-content: center; }
+        .step { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-dark px-4 py-3">
+        <a class="navbar-brand fw-bold" href="/">← Quay lại</a>
+        <span class="text-white fw-semibold">📷 Đăng ký khuôn mặt</span>
+    </nav>
+
+    <div class="container py-4">
+        <div class="row g-4">
+            <!-- Form thông tin -->
+            <div class="col-md-5">
+                <div class="step">
+                    <h5 class="fw-bold mb-4">Thông tin sinh viên</h5>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Họ và tên *</label>
+                        <input type="text" id="full_name" class="form-control" placeholder="Nguyễn Văn A">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Mã số sinh viên *</label>
+                        <input type="text" id="student_code" class="form-control" placeholder="2021001234">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Email</label>
+                        <input type="email" id="email" class="form-control" placeholder="sv@email.com">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Lớp</label>
+                        <input type="text" id="class_name" class="form-control" placeholder="CNTT01">
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">Khoa</label>
+                        <input type="text" id="faculty" class="form-control" placeholder="Công nghệ thông tin">
+                    </div>
+                    <div id="status-box" class="bg-light text-muted mb-3">
+                        Nhập thông tin rồi bật camera
+                    </div>
+                    <div class="d-grid gap-2">
+                        <button id="btn-camera" class="btn btn-primary btn-lg" onclick="startCamera()">📷 Bật Camera</button>
+                        <button id="btn-capture" class="btn btn-success btn-lg d-none" onclick="startCapture()">✅ Bắt đầu chụp ảnh</button>
+                        <button id="btn-register" class="btn btn-warning btn-lg d-none" onclick="registerFace()">💾 Lưu đăng ký</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Camera -->
+            <div class="col-md-7">
+                <div class="step">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0">Camera trực tiếp</h5>
+                        <span class="badge bg-primary count-badge">📸 <span id="count">0</span>/20</span>
+                    </div>
+                    <div id="videoBox">
+                        <video id="video" autoplay playsinline></video>
+                    </div>
+                    <canvas id="canvas" style="display:none"></canvas>
+                    <div class="mt-3">
+                        <div class="progress" style="height:8px; border-radius:4px;">
+                            <div id="progress-bar" class="progress-bar bg-success" style="width:0%; transition:width 0.3s;"></div>
+                        </div>
+                        <p class="text-muted small text-center mt-2" id="hint">Hãy nhìn thẳng vào camera</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+let stream = null;
+let frames = [];
+let captureInterval = null;
+
+async function startCamera() {
+    try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        document.getElementById('video').srcObject = stream;
+        document.getElementById('btn-camera').classList.add('d-none');
+        document.getElementById('btn-capture').classList.remove('d-none');
+        setStatus('Camera đã bật! Nhìn thẳng vào camera rồi bấm Bắt đầu chụp', 'info');
+    } catch(e) {
+        setStatus('Không thể bật camera: ' + e.message, 'danger');
+    }
+}
+
+function startCapture() {
+    const name = document.getElementById('full_name').value.trim();
+    const code = document.getElementById('student_code').value.trim();
+    if (!name || !code) {
+        setStatus('Vui lòng nhập Họ tên và MSSV trước!', 'danger');
+        return;
+    }
+    frames = [];
+    document.getElementById('btn-capture').classList.add('d-none');
+    setStatus('Đang chụp ảnh... Hãy xoay đầu nhẹ sang trái, phải', 'warning');
+
+    captureInterval = setInterval(() => {
+        if (frames.length >= 20) {
+            clearInterval(captureInterval);
+            setStatus('Đã chụp đủ 20 ảnh! Bấm Lưu đăng ký', 'success');
+            document.getElementById('btn-register').classList.remove('d-none');
+            return;
+        }
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext('2d').drawImage(video, 0, 0);
+        frames.push(canvas.toDataURL('image/jpeg', 0.8));
+        const count = frames.length;
+        document.getElementById('count').textContent = count;
+        document.getElementById('progress-bar').style.width = (count * 5) + '%';
+        const hints = ['Nhìn thẳng', 'Nghiêng nhẹ sang trái', 'Nghiêng nhẹ sang phải', 'Ngẩng đầu lên', 'Cúi đầu xuống nhẹ'];
+        document.getElementById('hint').textContent = hints[Math.floor(count / 4) % hints.length];
+    }, 400);
+}
+
+async function registerFace() {
+    const data = {
+        full_name:    document.getElementById('full_name').value.trim(),
+        student_code: document.getElementById('student_code').value.trim(),
+        email:        document.getElementById('email').value.trim(),
+        class_name:   document.getElementById('class_name').value.trim(),
+        faculty:      document.getElementById('faculty').value.trim(),
+        frames: frames
+    };
+
+    if (!data.full_name || !data.student_code) {
+        setStatus('Vui lòng nhập đầy đủ Họ tên và MSSV!', 'danger');
+        return;
+    }
+
+    setStatus('Đang xử lý... vui lòng chờ 30-60 giây', 'warning');
+    document.getElementById('btn-register').disabled = true;
+
+    try {
+        const res = await fetch('/api/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+
+        const result = await res.json();
+
+        if (result.success) {
+            setStatus('✅ ' + result.message, 'success');
+            // Reset form
+            setTimeout(() => {
+                frames = [];
+                document.getElementById('count').textContent = '0';
+                document.getElementById('progress-bar').style.width = '0%';
+                document.getElementById('btn-capture').classList.remove('d-none');
+                document.getElementById('btn-register').classList.add('d-none');
+                document.getElementById('btn-register').disabled = false;
+            }, 3000);
+        } else {
+            setStatus('❌ ' + result.message, 'danger');
+            document.getElementById('btn-register').disabled = false;
+        }
+    } catch(e) {
+        setStatus('Lỗi kết nối: ' + e.message, 'danger');
+        document.getElementById('btn-register').disabled = false;
+    }
+}
+
+function setStatus(msg, type) {
+    const box = document.getElementById('status-box');
+    box.className = `alert alert-${type} mb-3 text-center`;
+    box.textContent = msg;
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

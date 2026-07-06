@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Quản lý sinh viên</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background: #f0f2f5; }
+        .navbar { background: linear-gradient(135deg, #667eea, #764ba2); }
+        .avatar { width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:16px;background:#ede9fe;color:#5b21b6; }
+        .table thead th { background:#4F46E5;color:white; }
+        .btn-del { background:none;border:none;color:#ef4444;font-size:18px;cursor:pointer; }
+        .btn-del:hover { color:#b91c1c; }
+        .search-box { max-width: 320px; }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-dark px-4 py-3">
+        <a class="navbar-brand fw-bold" href="/">← Quay lại</a>
+        <span class="text-white fw-semibold">👥 Quản lý sinh viên</span>
+    </nav>
+
+    <div class="container py-4">
+        <div class="card border-0 shadow-sm rounded-4 p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <h5 class="fw-bold mb-0">Danh sách sinh viên đã đăng ký</h5>
+                <div class="d-flex gap-2">
+                    <input type="text" id="search" class="form-control search-box" placeholder="🔍 Tìm tên hoặc MSSV..." oninput="filterTable()">
+                    <a href="/register" class="btn btn-primary fw-semibold">+ Thêm mới</a>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle" id="student-table">
+                    <thead>
+                        <tr>
+                            <th>STT</th>
+                            <th>Sinh viên</th>
+                            <th>MSSV</th>
+                            <th>Lớp</th>
+                            <th>Khoa</th>
+                            <th>Ngày đăng ký</th>
+                            <th>Tổng điểm danh</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body">
+                        <tr><td colspan="8" class="text-center text-muted py-4">Đang tải...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="text-muted small mt-2" id="count-label"></div>
+        </div>
+    </div>
+
+    <!-- Modal xác nhận xóa -->
+    <div class="modal fade" id="deleteModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title fw-bold">Xác nhận xóa</h5>
+                </div>
+                <div class="modal-body">
+                    Bạn có chắc muốn xóa sinh viên <strong id="delete-name"></strong> khỏi hệ thống không? Dữ liệu điểm danh sẽ vẫn được giữ lại.
+                </div>
+                <div class="modal-footer border-0">
+                    <button class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button class="btn btn-danger fw-semibold" onclick="confirmDelete()">Xóa</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+let allStudents = [];
+let deleteId = null;
+
+async function loadStudents() {
+    const res = await fetch('/api/students');
+    allStudents = await res.json();
+    renderTable(allStudents);
+}
+
+function renderTable(data) {
+    const tbody = document.getElementById('table-body');
+    document.getElementById('count-label').textContent = `Tổng: ${data.length} sinh viên`;
+    if (data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">Chưa có sinh viên nào</td></tr>';
+        return;
+    }
+   tbody.innerHTML = data.map((s, i) => `
+    <tr>
+        <td>${i+1}</td>
+        <td>
+            <div class="d-flex align-items-center gap-2">
+                <div class="avatar">${(s.full_name || '?').charAt(0).toUpperCase()}</div>
+                <span class="fw-semibold">${s.full_name || '—'}</span>
+            </div>
+        </td>
+        <td><code>${s.student_code || '—'}</code></td>
+        <td>${s.class_name || '—'}</td>
+        <td>${s.faculty || '—'}</td>
+        <td>${s.created_at ? s.created_at.substring(0,10) : '—'}</td>
+        <td><span class="badge bg-success">${s.attendance_count || 0} buổi</span></td>
+        <td>
+            <button class="btn-del" title="Xóa" onclick="askDelete('${s.id}','${s.full_name}')">🗑️</button>
+        </td>
+    </tr>
+`).join('');
+}
+
+function filterTable() {
+    const q = document.getElementById('search').value.toLowerCase();
+    const filtered = allStudents.filter(s =>
+        s.name.toLowerCase().includes(q) || s.student_id.toLowerCase().includes(q)
+    );
+    renderTable(filtered);
+}
+
+function askDelete(id, name) {
+    deleteId = id;
+    document.getElementById('delete-name').textContent = name;
+    new bootstrap.Modal(document.getElementById('deleteModal')).show();
+}
+
+async function confirmDelete() {
+    await fetch(`/api/students/${deleteId}`, { method: 'DELETE' });
+    bootstrap.Modal.getInstance(document.getElementById('deleteModal')).hide();
+    loadStudents();
+}
+
+loadStudents();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

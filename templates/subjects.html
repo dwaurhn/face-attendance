@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Quản lý môn học</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background:#f0f2f5; }
+        .navbar { background:linear-gradient(135deg,#0f2027,#203a43,#2c5364); }
+        .card { border:none; border-radius:16px; box-shadow:0 2px 16px rgba(0,0,0,0.07); }
+        .nav-tabs .nav-link.active { font-weight:600; border-bottom:3px solid #4F46E5; color:#4F46E5; }
+        .badge-credits { background:#ede9fe; color:#5b21b6; padding:3px 10px; border-radius:20px; font-size:12px; }
+        .table thead th { background:#4F46E5; color:white; }
+    </style>
+</head>
+<body>
+<nav class="navbar navbar-dark px-4 py-3">
+    <a class="navbar-brand fw-bold" href="/">← Quay lại</a>
+    <span class="text-white fw-semibold">📚 Quản lý môn học & lớp học phần</span>
+</nav>
+
+<div class="container py-4">
+    <ul class="nav nav-tabs mb-4" id="mainTab">
+        <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#tab-subject">📖 Môn học</a></li>
+        <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-section">🏫 Lớp học phần</a></li>
+        <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-schedule">🕐 Lịch học</a></li>
+    </ul>
+
+    <div class="tab-content">
+        <!-- TAB MÔN HỌC -->
+        <div class="tab-pane fade show active" id="tab-subject">
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <div class="card p-4">
+                        <h6 class="fw-bold mb-3">➕ Thêm môn học mới</h6>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">Mã môn *</label>
+                            <input type="text" id="sub-code" class="form-control" placeholder="VD: CNTT101">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">Tên môn *</label>
+                            <input type="text" id="sub-name" class="form-control" placeholder="VD: Lập trình Python">
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold small">Số tín chỉ</label>
+                            <input type="number" id="sub-credits" class="form-control" value="3" min="1" max="6">
+                        </div>
+                        <button class="btn btn-primary w-100 fw-semibold" onclick="addSubject()">Lưu môn học</button>
+                        <div id="sub-msg" class="mt-2"></div>
+                    </div>
+                </div>
+                <div class="col-md-8">
+                    <div class="card p-4">
+                        <h6 class="fw-bold mb-3">Danh sách môn học</h6>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead><tr><th>Mã môn</th><th>Tên môn</th><th>Tín chỉ</th></tr></thead>
+                                <tbody id="subject-list"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB LỚP HỌC PHẦN -->
+        <div class="tab-pane fade" id="tab-section">
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <div class="card p-4">
+                        <h6 class="fw-bold mb-3">➕ Thêm lớp học phần</h6>
+                        <div class="mb-2">
+                            <label class="form-label fw-semibold small">Mã lớp HP *</label>
+                            <input type="text" id="sec-code" class="form-control" placeholder="VD: CNTT101-01">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label fw-semibold small">Môn học *</label>
+                            <select id="sec-subject" class="form-select"></select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label fw-semibold small">Giảng viên</label>
+                            <input type="text" id="sec-teacher" class="form-control" placeholder="Nguyễn Văn A">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label fw-semibold small">Phòng học</label>
+                            <input type="text" id="sec-room" class="form-control" placeholder="A101">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">Học kỳ</label>
+                            <input type="text" id="sec-semester" class="form-control" placeholder="HK1 2024-2025">
+                        </div>
+                        <button class="btn btn-success w-100 fw-semibold" onclick="addSection()">Lưu lớp HP</button>
+                        <div id="sec-msg" class="mt-2"></div>
+                    </div>
+                </div>
+                <div class="col-md-8">
+                    <div class="card p-4">
+                        <h6 class="fw-bold mb-3">Danh sách lớp học phần</h6>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead><tr><th>Mã lớp HP</th><th>Môn học</th><th>GV</th><th>Phòng</th><th>HK</th></tr></thead>
+                                <tbody id="section-list"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB LỊCH HỌC -->
+        <div class="tab-pane fade" id="tab-schedule">
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <div class="card p-4">
+                        <h6 class="fw-bold mb-3">➕ Thêm lịch học</h6>
+                        <div class="mb-2">
+                            <label class="form-label fw-semibold small">Lớp học phần *</label>
+                            <select id="sch-section" class="form-select" onchange="loadSchedules()"></select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label fw-semibold small">Thứ *</label>
+                            <select id="sch-day" class="form-select">
+                                <option value="2">Thứ 2</option>
+                                <option value="3">Thứ 3</option>
+                                <option value="4">Thứ 4</option>
+                                <option value="5">Thứ 5</option>
+                                <option value="6">Thứ 6</option>
+                                <option value="7">Thứ 7</option>
+                                <option value="8">Chủ nhật</option>
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label fw-semibold small">Giờ bắt đầu *</label>
+                            <input type="time" id="sch-start" class="form-control" value="07:30">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label fw-semibold small">Giờ kết thúc *</label>
+                            <input type="time" id="sch-end" class="form-control" value="09:30">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">Phút được tính muộn (sau giờ bắt đầu)</label>
+                            <input type="number" id="sch-late" class="form-control" value="15">
+                        </div>
+                        <button class="btn btn-warning w-100 fw-semibold" onclick="addSchedule()">Lưu lịch học</button>
+                        <div id="sch-msg" class="mt-2"></div>
+                    </div>
+                </div>
+                <div class="col-md-8">
+                    <div class="card p-4">
+                        <h6 class="fw-bold mb-3">Lịch học của lớp đã chọn</h6>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead><tr><th>Thứ</th><th>Giờ bắt đầu</th><th>Giờ kết thúc</th><th>Phút muộn</th></tr></thead>
+                                <tbody id="schedule-list"><tr><td colspan="4" class="text-muted text-center">Chọn lớp HP để xem</td></tr></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const DAYS = {2:'Thứ 2',3:'Thứ 3',4:'Thứ 4',5:'Thứ 5',6:'Thứ 6',7:'Thứ 7',8:'Chủ nhật'};
+let subjects = [], sections = [];
+
+async function loadSubjects() {
+    const res = await fetch('/api/subjects');
+    subjects = await res.json();
+    document.getElementById('subject-list').innerHTML = subjects.map(s => `
+        <tr>
+            <td><code>${s.subject_code}</code></td>
+            <td>${s.subject_name}</td>
+            <td><span class="badge-credits">${s.credits} TC</span></td>
+        </tr>`).join('') || '<tr><td colspan="3" class="text-muted text-center">Chưa có môn học</td></tr>';
+    const sel = document.getElementById('sec-subject');
+    sel.innerHTML = subjects.map(s => `<option value="${s.id}">${s.subject_code} - ${s.subject_name}</option>`).join('');
+}
+
+async function loadSections() {
+    const res = await fetch('/api/sections');
+    sections = await res.json();
+    document.getElementById('section-list').innerHTML = sections.map(s => `
+        <tr>
+            <td><code>${s.section_code}</code></td>
+            <td>${s.subjects?.subject_name || '—'}</td>
+            <td>${s.teacher_name || '—'}</td>
+            <td>${s.room || '—'}</td>
+            <td>${s.semester || '—'}</td>
+        </tr>`).join('') || '<tr><td colspan="5" class="text-muted text-center">Chưa có lớp HP</td></tr>';
+    const sel = document.getElementById('sch-section');
+    sel.innerHTML = sections.map(s => `<option value="${s.id}">${s.section_code}</option>`).join('');
+}
+
+async function loadSchedules() {
+    const id = document.getElementById('sch-section').value;
+    if (!id) return;
+    const res = await fetch(`/api/sections/${id}/schedules`);
+    const data = await res.json();
+    document.getElementById('schedule-list').innerHTML = data.map(s => `
+        <tr>
+            <td>${DAYS[s.day_of_week]}</td>
+            <td>${s.start_time}</td>
+            <td>${s.end_time}</td>
+            <td>${s.late_threshold_minutes} phút</td>
+        </tr>`).join('') || '<tr><td colspan="4" class="text-muted text-center">Chưa có lịch học</td></tr>';
+}
+
+async function addSubject() {
+    const code = document.getElementById('sub-code').value.trim();
+    const name = document.getElementById('sub-name').value.trim();
+    const credits = parseInt(document.getElementById('sub-credits').value);
+    if (!code || !name) { showMsg('sub-msg', 'Vui lòng nhập đầy đủ!', 'danger'); return; }
+    const res = await fetch('/api/subjects', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({subject_code:code, subject_name:name, credits})
+    });
+    const data = await res.json();
+    if (data.id) { showMsg('sub-msg','✅ Thêm thành công!','success'); loadSubjects(); }
+    else showMsg('sub-msg','❌ Lỗi: ' + JSON.stringify(data), 'danger');
+}
+
+async function addSection() {
+    const body = {
+        section_code: document.getElementById('sec-code').value.trim(),
+        subject_id: document.getElementById('sec-subject').value,
+        teacher_name: document.getElementById('sec-teacher').value.trim(),
+        room: document.getElementById('sec-room').value.trim(),
+        semester: document.getElementById('sec-semester').value.trim()
+    };
+    if (!body.section_code || !body.subject_id) { showMsg('sec-msg','Nhập đầy đủ!','danger'); return; }
+    const res = await fetch('/api/sections', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (data.id) { showMsg('sec-msg','✅ Thêm thành công!','success'); loadSections(); }
+    else showMsg('sec-msg','❌ Lỗi!','danger');
+}
+
+async function addSchedule() {
+    const body = {
+        section_id: document.getElementById('sch-section').value,
+        day_of_week: parseInt(document.getElementById('sch-day').value),
+        start_time: document.getElementById('sch-start').value + ':00',
+        end_time: document.getElementById('sch-end').value + ':00',
+        late_threshold_minutes: parseInt(document.getElementById('sch-late').value)
+    };
+    const res = await fetch('/api/schedules', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (data.id) { showMsg('sch-msg','✅ Thêm lịch thành công!','success'); loadSchedules(); }
+    else showMsg('sch-msg','❌ Lỗi!','danger');
+}
+
+function showMsg(id, msg, type) {
+    document.getElementById(id).innerHTML = `<div class="alert alert-${type} py-1 small mt-2">${msg}</div>`;
+}
+
+loadSubjects(); loadSections();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

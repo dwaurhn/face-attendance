@@ -1,0 +1,20 @@
+# 1. Chặn các thư mục lưu bộ nhớ đệm của Python (Rất nặng và sinh ra liên tục)
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# 2. Chặn thư mục môi trường ảo (Nếu bạn có dùng venv)
+.venv/
+env/
+venv/
+ENV/
+
+# 3. Chặn các file cơ sở dữ liệu local (Tránh làm lộ dữ liệu điểm danh local)
+*.db
+*.sqlite3
+
+# 4. Chặn các file cấu hình hoặc lịch sử của VS Code
+.vscode/
+*.log
+.env

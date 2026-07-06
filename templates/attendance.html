@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Điểm danh</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background:#f0f2f5; }
+        .navbar { background:linear-gradient(135deg,#11998e,#38ef7d); }
+        #stream { width:100%; border-radius:12px; background:#000; min-height:300px; }
+        .status-present { background:#d1fae5; color:#065f46; }
+        .status-late { background:#fef3c7; color:#92400e; }
+        .log-item { animation: fadeIn 0.3s ease; border-radius:10px; padding:10px 14px; margin-bottom:8px; }
+        @keyframes fadeIn { from{opacity:0;transform:translateY(-6px)} to{opacity:1;transform:translateY(0)} }
+        .select-box { background:white; border-radius:14px; box-shadow:0 2px 12px rgba(0,0,0,0.07); padding:20px; margin-bottom:20px; }
+    </style>
+</head>
+<body>
+<nav class="navbar navbar-dark px-4 py-3">
+    <a class="navbar-brand fw-bold" href="/">← Quay lại</a>
+    <span class="text-white fw-semibold">✅ Điểm danh tự động</span>
+</nav>
+
+<div class="container-fluid py-3">
+    <!-- Chọn lớp học phần -->
+    <div class="select-box">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label fw-semibold small">📚 Chọn lớp học phần</label>
+                <select id="sel-section" class="form-select" onchange="onSectionChange()">
+                    <option value="">-- Chọn lớp HP --</option>
+                    {% for s in sections %}
+                    <option value="{{ s.id }}">{{ s.section_code }} — {{ s.subjects.subject_name if s.subjects else '' }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold small">🕐 Ca học hôm nay</label>
+                <select id="sel-schedule" class="form-select">
+                    <option value="">-- Chọn lớp HP trước --</option>
+                </select>
+            </div>
+            <div class="col-md-5">
+                <div class="d-flex gap-2">
+                    <button class="btn btn-success fw-semibold px-4" onclick="startStream()">▶ Bắt đầu điểm danh</button>
+                    <button class="btn btn-danger fw-semibold" onclick="stopStream()">⏹ Dừng</button>
+                    <button class="btn btn-outline-secondary fw-semibold" onclick="reloadDB()">🔄 Tải DS</button>
+                </div>
+            </div>
+        </div>
+        <div id="session-info" class="mt-2"></div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Camera -->
+        <div class="col-md-7">
+            <div class="card border-0 shadow-sm rounded-4 p-3">
+                <img id="stream" src="" alt="Camera">
+                <div id="cam-status" class="alert alert-info mt-3 text-center mb-0">
+                    Chọn lớp học phần và bấm Bắt đầu
+                </div>
+            </div>
+        </div>
+
+        <!-- Log điểm danh -->
+        <div class="col-md-5">
+            <div class="card border-0 shadow-sm rounded-4 p-3">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold mb-0">📋 Điểm danh hôm nay</h6>
+                    <span class="badge bg-success fs-6" id="log-count">0 người</span>
+                </div>
+                <div id="log-list" style="max-height:460px;overflow-y:auto;">
+                    <p class="text-muted text-center mt-4">Chưa có ai điểm danh</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let pollTimer = null;
+
+async function onSectionChange() {
+    const id = document.getElementById('sel-section').value;
+    if (!id) return;
+    const res = await fetch(`/api/sections/${id}/schedules`);
+    const data = await res.json();
+    const sel = document.getElementById('sel-schedule');
+    const DAYS = {2:'Thứ 2',3:'Thứ 3',4:'Thứ 4',5:'Thứ 5',6:'Thứ 6',7:'Thứ 7',8:'CN'};
+    if (data.length === 0) {
+        sel.innerHTML = '<option value="">Chưa có lịch học</option>';
+    } else {
+        sel.innerHTML = data.map(s =>
+            `<option value="${s.id}">${DAYS[s.day_of_week]} | ${s.start_time.slice(0,5)}–${s.end_time.slice(0,5)}</option>`
+        ).join('');
+    }
+}
+
+async function startStream() {
+    const section = document.getElementById('sel-section').value;
+    const schedule = document.getElementById('sel-schedule').value;
+    if (!section) { alert('Vui lòng chọn lớp học phần!'); return; }
+    if (!schedule) { alert('Vui lòng chọn ca học!'); return; }
+
+    // Tự động load sinh viên trước khi bật camera
+    document.getElementById('cam-status').className = 'alert alert-warning mt-3 text-center mb-0';
+    document.getElementById('cam-status').textContent = '⏳ Đang tải danh sách sinh viên...';
+
+    const reloadRes = await fetch('/api/reload_students');
+    const reloadData = await reloadRes.json();
+
+    if (reloadData.count === 0) {
+        document.getElementById('cam-status').className = 'alert alert-danger mt-3 text-center mb-0';
+        document.getElementById('cam-status').textContent = '❌ Chưa có sinh viên nào đăng ký khuôn mặt!';
+        return;
+    }
+
+    const url = `/video_feed?section_id=${section}&schedule_id=${schedule}`;
+    document.getElementById('stream').src = url;
+    document.getElementById('cam-status').className = 'alert alert-success mt-3 text-center mb-0';
+    document.getElementById('cam-status').textContent = `🟢 Đã tải ${reloadData.count} sinh viên — Camera đang chạy`;
+    pollTimer = setInterval(fetchLog, 2000);
+}
+
+function stopStream() {
+    document.getElementById('stream').src = '';
+    clearInterval(pollTimer);
+    document.getElementById('cam-status').className = 'alert alert-warning mt-3 text-center mb-0';
+    document.getElementById('cam-status').textContent = '⏹ Camera đã dừng';
+    fetch('/api/stop_camera');
+}
+
+async function reloadDB() {
+    const res = await fetch('/api/reload_students');
+    const d = await res.json();
+    document.getElementById('cam-status').textContent = `🔄 Đã tải ${d.count} sinh viên — Camera sẵn sàng`;
+}
+
+async function fetchLog() {
+    const res = await fetch('/api/attendance_log');
+    const data = await res.json();
+    document.getElementById('log-count').textContent = data.length + ' người';
+    if (data.length === 0) {
+        document.getElementById('log-list').innerHTML = '<p class="text-muted text-center mt-4">Chưa có ai điểm danh</p>';
+        return;
+    }
+    document.getElementById('log-list').innerHTML = data.map(item => `
+        <div class="log-item d-flex align-items-center gap-3 ${item.status === 'late' ? 'status-late' : 'status-present'}">
+            <div style="width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,0.6);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;">
+                ${item.name.charAt(0).toUpperCase()}
+            </div>
+            <div class="flex-grow-1">
+                <div class="fw-semibold">${item.name}</div>
+                <div class="small opacity-75">${item.code} · ${item.score}</div>
+            </div>
+            <div class="text-end">
+                <div class="small fw-bold">${item.status_label}</div>
+                <div class="small opacity-75">${item.time}</div>
+            </div>
+        </div>
+    `).join('');
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
